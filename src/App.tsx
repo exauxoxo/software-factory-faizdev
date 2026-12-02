@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { CircleAlert, Loader2, MapPin, Search } from 'lucide-react'
+import { CircleAlert, Loader2, LocateFixed, MapPin, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { CurrentWeather } from '@/components/CurrentWeather'
@@ -45,6 +45,38 @@ export default function App() {
     if (name) load(name)
   }
 
+  const locate = () => {
+    if (!navigator.geolocation) {
+      setState({ status: 'error', message: 'Géolocalisation indisponible sur cet appareil.' })
+      return
+    }
+    const id = ++lastRequest.current
+    setState({ status: 'loading' })
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const forecast = await getForecast(coords.latitude, coords.longitude)
+          if (id === lastRequest.current) {
+            setState({
+              status: 'ok',
+              place: { name: 'Ma position', country: '', latitude: coords.latitude, longitude: coords.longitude },
+              forecast,
+            })
+          }
+        } catch (e) {
+          if (id === lastRequest.current) {
+            setState({ status: 'error', message: e instanceof Error ? e.message : 'Erreur inconnue.' })
+          }
+        }
+      },
+      () => {
+        if (id === lastRequest.current) {
+          setState({ status: 'error', message: 'Position indisponible. Autorisez la géolocalisation.' })
+        }
+      },
+    )
+  }
+
   const background =
     state.status === 'ok'
       ? gradient(describe(state.forecast.current.weather_code).category, state.forecast.current.is_day === 1)
@@ -68,6 +100,16 @@ export default function App() {
                 Rechercher
               </Button>
             </form>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={locate}
+              disabled={state.status === 'loading'}
+              aria-label="Ma position"
+              title="Ma position"
+            >
+              <LocateFixed />
+            </Button>
             <ThemeToggle />
           </div>
           {state.status === 'loading' && (

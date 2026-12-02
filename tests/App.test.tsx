@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '@/App'
 import { jsonResponse, makeForecast } from './fixtures'
 
@@ -22,7 +22,15 @@ function stubApi() {
   return fetchMock
 }
 
+function stubGeolocation(geolocation: Partial<Geolocation>) {
+  Object.defineProperty(navigator, 'geolocation', { configurable: true, value: geolocation })
+}
+
 describe('App', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'geolocation')
+  })
+
   it('T10: charge Paris au démarrage avec température, ressenti, humidité et vent', async () => {
     const fetchMock = stubApi()
     render(<App />)
@@ -106,5 +114,33 @@ describe('App', () => {
     render(<App />)
     expect(await screen.findByRole('heading', { name: 'Paris' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Thème sombre' })).toBeInTheDocument()
+  })
+
+  it('T27: Ma position charge les prévisions des coordonnées', async () => {
+    const fetchMock = stubApi()
+    stubGeolocation({
+      getCurrentPosition: (success: PositionCallback) =>
+        success({ coords: { latitude: 35.69, longitude: 139.69 } } as GeolocationPosition),
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Paris' })
+    await user.click(screen.getByRole('button', { name: 'Ma position' }))
+    expect(await screen.findByRole('heading', { name: 'Ma position' })).toBeInTheDocument()
+    expect(screen.getByText('3°C')).toBeInTheDocument()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('latitude=35.69&longitude=139.69'))).toBe(true)
+  })
+
+  it('T28: un refus de géolocalisation affiche une alerte', async () => {
+    stubApi()
+    stubGeolocation({
+      getCurrentPosition: (_success: PositionCallback, error: PositionErrorCallback) =>
+        error({} as GeolocationPositionError),
+    })
+    const user = userEvent.setup()
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Paris' })
+    await user.click(screen.getByRole('button', { name: 'Ma position' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Position indisponible')
   })
 })
