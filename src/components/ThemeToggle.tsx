@@ -29,8 +29,9 @@ export function ThemeToggle() {
   const dark = theme === 'dark'
   return (
     <Button
-      variant="secondary"
+      variant="outline"
       size="icon"
+      className="size-11 rounded-xl border-slate-900/10 bg-white/70 backdrop-blur dark:border-white/10 dark:bg-white/5"
       aria-label="Thème sombre"
       aria-pressed={dark}
       onClick={() => setTheme(dark ? 'light' : 'dark')}

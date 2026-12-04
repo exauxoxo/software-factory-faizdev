@@ -68,3 +68,30 @@ const GRADIENTS: Record<Category, [day: string, night: string]> = {
 export function gradient(category: Category, isDay: boolean): string {
   return `bg-linear-to-br ${GRADIENTS[category][isDay ? 0 : 1]}`
 }
+
+// Three-stop gradients reserved for hero cards, where depth matters more than contrast.
+const HERO: Record<Category, [day: string, night: string]> = {
+  clear: ['from-amber-300 via-sky-400 to-blue-600', 'from-indigo-600 via-indigo-900 to-slate-950'],
+  cloudy: ['from-slate-400 via-sky-600 to-blue-800', 'from-slate-700 via-slate-900 to-slate-950'],
+  fog: ['from-slate-400 via-slate-500 to-slate-700', 'from-slate-700 via-slate-800 to-slate-950'],
+  rain: ['from-slate-500 via-blue-700 to-indigo-900', 'from-slate-800 via-blue-950 to-slate-950'],
+  snow: ['from-sky-300 via-sky-500 to-slate-700', 'from-slate-600 via-indigo-900 to-slate-950'],
+  storm: ['from-slate-600 via-purple-800 to-slate-950', 'from-slate-800 via-purple-950 to-black'],
+}
+
+export function heroGradient(category: Category, isDay: boolean): string {
+  return `bg-linear-to-br ${HERO[category][isDay ? 0 : 1]}`
+}
+
+export function uvLabel(uv: number): string {
+  if (uv < 3) return 'Faible'
+  if (uv < 6) return 'Modéré'
+  if (uv < 8) return 'Élevé'
+  if (uv < 11) return 'Très élevé'
+  return 'Extrême'
+}
+
+export function windDirection(degrees: number): string {
+  const points = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO']
+  return points[Math.round(degrees / 45) % 8]
+}
